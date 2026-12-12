@@ -79,6 +79,17 @@ export const customAlertNotificationWebhook = onRequest(
       return;
     }
 
+    // The app uses these to open the alerting server's Alarms tab. FCM data values must be strings.
+    const data: Record<string, string> = {
+      type: req.body.type === "test" ? "test" : "alert",
+    };
+    for (const key of ["agent_guid", "host_guid", "host"]) {
+      const value = req.body[key];
+      if (typeof value === "string" && value.length > 0) {
+        data[key] = value;
+      }
+    }
+
     logger.info(`Sending notification to ${deviceTokens.length} devices`);
     for (const token of deviceTokens) {
       logger.info(`Sending notification to ${token}`);
@@ -89,6 +100,7 @@ export const customAlertNotificationWebhook = onRequest(
             title,
             body,
           },
+          data,
           apns: {
             payload: {
               aps: {
