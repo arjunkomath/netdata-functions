@@ -1,9 +1,11 @@
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
 import { onRequest } from "firebase-functions/v2/https";
-import * as admin from "firebase-admin";
+import { initializeApp } from "firebase-admin/app";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 
-admin.initializeApp();
+initializeApp();
 
 export const createToken = onRequest(
   { timeoutSeconds: 1200, region: ["us-central1"] },
@@ -50,8 +52,7 @@ export const customAlertNotificationWebhook = onRequest(
       return;
     }
 
-    const user = await admin
-      .firestore()
+    const user = await getFirestore()
       .collection("users")
       .where("api_key", "==", apiKey)
       .get();
@@ -91,7 +92,7 @@ export const customAlertNotificationWebhook = onRequest(
     logger.info(`Sending notification to ${deviceTokens.length} devices`);
     for (const token of deviceTokens) {
       try {
-        await admin.messaging().send({
+        await getMessaging().send({
           token,
           notification: {
             title,
@@ -113,12 +114,11 @@ export const customAlertNotificationWebhook = onRequest(
           "messaging/registration-token-not-registered"
         ) {
           logger.info("Removing invalid device token");
-          await admin
-            .firestore()
+          await getFirestore()
             .collection("users")
             .doc(user.docs[0].id)
             .update({
-              device_tokens: admin.firestore.FieldValue.arrayRemove(token),
+              device_tokens: FieldValue.arrayRemove(token),
             });
         }
       }
