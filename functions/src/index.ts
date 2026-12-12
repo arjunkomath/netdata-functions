@@ -14,7 +14,7 @@ export const createToken = onRequest(
     }
 
     const userId = req.body.userId;
-    logger.info(`Creating token for ${userId}`);
+    logger.info("Creating token");
     const token = await getAuth().createCustomToken(userId);
     res.status(200).send({ token });
   }
@@ -57,7 +57,7 @@ export const customAlertNotificationWebhook = onRequest(
       .get();
 
     if (user.empty) {
-      logger.error(`No user found with api key ${apiKey}`);
+      logger.error("No user found for the provided api key");
       res.status(401).send("Unauthorized");
       return;
     }
@@ -65,16 +65,14 @@ export const customAlertNotificationWebhook = onRequest(
     const userData: UserData = user.docs[0].data() as UserData;
 
     if (!userData.enable_alert_notifications) {
-      logger.error(
-        `User with api key ${apiKey} has disabled alert notifications`
-      );
+      logger.error("User has disabled alert notifications");
       res.status(400).send("Alert notifications disabled");
       return;
     }
 
     const deviceTokens = userData.device_tokens;
     if (!deviceTokens?.length) {
-      logger.error(`No device tokens found for user with api key ${apiKey}`);
+      logger.error("No device tokens found for user");
       res.status(400).send("No device tokens found");
       return;
     }
@@ -92,7 +90,6 @@ export const customAlertNotificationWebhook = onRequest(
 
     logger.info(`Sending notification to ${deviceTokens.length} devices`);
     for (const token of deviceTokens) {
-      logger.info(`Sending notification to ${token}`);
       try {
         await admin.messaging().send({
           token,
@@ -110,12 +107,12 @@ export const customAlertNotificationWebhook = onRequest(
           },
         });
       } catch (error) {
-        logger.error(`Error sending notification to ${token}`, error);
+        logger.error("Error sending notification", error);
         if (
           (error as { code: string }).code ===
           "messaging/registration-token-not-registered"
         ) {
-          logger.info(`Removing invalid token ${token}`);
+          logger.info("Removing invalid device token");
           await admin
             .firestore()
             .collection("users")
